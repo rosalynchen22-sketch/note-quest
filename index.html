@@ -1,0 +1,1360 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Note Quest · Dr. Rosalyn Chen Piano Studio</title>
+<style>
+  :root{
+    --paper:#FAF3E3;
+    --paper-deep:#F1E5CB;
+    --card:#FFFBF0;
+    --ink:#2C3654;
+    --ink-soft:#6B7290;
+    --gold:#D9A441;
+    --gold-deep:#B8862E;
+    --coral:#E8604C;
+    --teal:#2FA48E;
+    --teal-deep:#1F7D6C;
+    --shadow:rgba(44,54,84,.18);
+    /* boomwhacker-ish letter colors */
+    --c-C:#E8604C; --c-D:#F08A3C; --c-E:#E9C24A; --c-F:#8FBF5A;
+    --c-G:#3FA98F; --c-A:#5B7FC7; --c-B:#9A6BB5;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    font-family:Candara,'Segoe UI',Optima,'Gill Sans',sans-serif;
+    color:var(--ink);
+    background:var(--paper);
+  }
+  #app{
+    min-height:100vh;
+    background:
+      radial-gradient(1200px 600px at 75% -10%, rgba(217,164,65,.14), transparent 60%),
+      radial-gradient(900px 500px at -10% 110%, rgba(47,164,142,.10), transparent 60%),
+      repeating-linear-gradient(transparent 0 26px, rgba(44,54,84,.045) 26px 27px),
+      var(--paper);
+    display:flex;
+    flex-direction:column;
+    overflow-x:hidden;
+    position:relative;
+  }
+  .screen{display:none; flex:1; flex-direction:column; align-items:center; padding:20px; position:relative; z-index:1;}
+  .screen.active{display:flex;}
+
+  /* floating decorative notes */
+  .float-note{
+    position:absolute; font-size:34px; color:rgba(44,54,84,.10);
+    animation:drift 9s ease-in-out infinite; pointer-events:none; user-select:none;
+  }
+  @keyframes drift{
+    0%,100%{transform:translateY(0) rotate(-8deg);}
+    50%{transform:translateY(-22px) rotate(7deg);}
+  }
+
+  /* ============ HOME ============ */
+  .masthead{text-align:center; margin:34px 0 10px; animation:pop-in .6s cubic-bezier(.2,1.4,.4,1) both;}
+  .studio{
+    font-size:14px; letter-spacing:.28em; text-transform:uppercase; color:var(--gold-deep);
+    font-weight:700;
+  }
+  h1{
+    font-family:'Palatino Linotype','Book Antiqua',Palatino,Georgia,serif;
+    font-style:italic; font-size:clamp(52px,8vw,84px); line-height:1.02; margin:6px 0 4px;
+  }
+  h1 .quest{color:var(--gold);}
+  h1 .clef-mark{font-style:normal; font-family:'Segoe UI Symbol','Noto Music','Apple Symbols',serif; color:var(--teal); font-size:.9em;}
+  .tag{color:var(--ink-soft); font-size:18px;}
+  .tag b{color:var(--ink);}
+
+  .setup{
+    margin:22px auto 18px; display:flex; flex-wrap:wrap; gap:14px 22px; justify-content:center; align-items:center;
+    background:var(--card); border:2px solid var(--ink); border-radius:18px; padding:16px 22px;
+    box-shadow:5px 6px 0 var(--shadow); max-width:1020px;
+    animation:pop-in .6s .08s cubic-bezier(.2,1.4,.4,1) both;
+  }
+  .opt{display:flex; align-items:center; gap:9px;}
+  .opt label{font-weight:700; font-size:14px; letter-spacing:.04em; text-transform:uppercase; color:var(--ink-soft);}
+  .seg{display:flex; border:2px solid var(--ink); border-radius:999px; overflow:hidden; background:#fff;}
+  .seg button{
+    border:none; background:transparent; padding:7px 15px; cursor:pointer;
+    font:700 15px Candara,'Segoe UI',sans-serif; color:var(--ink-soft);
+  }
+  .seg button + button{border-left:2px solid var(--ink);}
+  .seg button.on{background:var(--ink); color:var(--paper);}
+  #student-name{
+    border:2px solid var(--ink); border-radius:999px; padding:8px 16px; width:170px;
+    font:600 16px Candara,'Segoe UI',sans-serif; background:#fff; color:var(--ink); outline:none;
+  }
+  #student-name:focus{box-shadow:0 0 0 3px rgba(217,164,65,.4);}
+
+  .modes{
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,215px)); gap:18px;
+    justify-content:center; margin:14px auto 40px; max-width:1200px; width:100%;
+    animation:pop-in .6s .16s cubic-bezier(.2,1.4,.4,1) both;
+  }
+  .mode-card{
+    border:2px solid var(--ink); border-radius:20px; background:var(--card);
+    padding:22px 14px 18px; text-align:center; cursor:pointer;
+    box-shadow:4px 5px 0 var(--shadow);
+    transition:transform .15s, box-shadow .15s;
+    font-family:inherit;
+  }
+  .mode-card:hover{transform:translateY(-4px) rotate(-.6deg); box-shadow:6px 9px 0 var(--shadow);}
+  .mode-card:active{transform:translateY(1px); box-shadow:2px 3px 0 var(--shadow);}
+  .mode-card .icon{
+    font-size:46px; line-height:1.15; display:block;
+    font-family:'Segoe UI Symbol','Noto Music','Apple Symbols',serif;
+  }
+  .mode-card h3{font-size:20px; margin:8px 0 3px;}
+  .mode-card p{font-size:13.5px; color:var(--ink-soft); line-height:1.35;}
+  .mode-card.tint-t{background:linear-gradient(160deg,#FFFBF0 55%, rgba(63,169,143,.16));}
+  .mode-card.tint-b{background:linear-gradient(160deg,#FFFBF0 55%, rgba(91,127,199,.16));}
+  .mode-card.tint-g{background:linear-gradient(160deg,#FFFBF0 55%, rgba(217,164,65,.20));}
+  .mode-card.tint-l{background:linear-gradient(160deg,#FFFBF0 55%, rgba(232,96,76,.16));}
+  .mode-card.tint-f{background:linear-gradient(160deg,#FFFBF0 55%, rgba(154,107,181,.16));}
+
+  @keyframes pop-in{from{opacity:0; transform:translateY(18px) scale(.97);} to{opacity:1; transform:none;}}
+
+  /* ============ GAME ============ */
+  #game{padding-top:14px;}
+  .hud{
+    width:100%; max-width:1240px; display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+    justify-content:space-between; margin-bottom:10px;
+  }
+  .hud-left,.hud-right{display:flex; align-items:center; gap:10px;}
+  .pill{
+    background:var(--card); border:2px solid var(--ink); border-radius:999px;
+    padding:6px 15px; font-weight:700; font-size:15px; box-shadow:3px 3px 0 var(--shadow);
+    white-space:nowrap;
+  }
+  button.pill{cursor:pointer; font-family:inherit; color:var(--ink);}
+  button.pill:hover{background:var(--paper-deep);}
+  .pill.gold{background:var(--gold); color:#fff; border-color:var(--gold-deep);}
+  #hud-streak.hot{background:var(--coral); color:#fff; border-color:#B84534; animation:wiggle .4s;}
+  @keyframes wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}
+  .dots{display:flex; gap:7px; align-items:center;}
+  .dot{
+    width:15px; height:15px; border-radius:50%; border:2px solid var(--ink); background:#fff;
+    transition:background .2s, transform .2s;
+  }
+  .dot.now{background:var(--gold); transform:scale(1.25);}
+  .dot.yes{background:var(--teal);}
+  .dot.no{background:var(--coral);}
+
+  .stage{width:100%; max-width:860px; display:flex; justify-content:center; margin-bottom:14px;}
+  .staff-card{
+    position:relative; background:var(--card); border:2.5px solid var(--ink); border-radius:26px;
+    box-shadow:6px 8px 0 var(--shadow); padding:10px 18px; width:100%;
+    transform:rotate(-.35deg);
+  }
+  .staff-card svg.staff{width:100%; height:auto; display:block;}
+  .staff-line{stroke:var(--ink); stroke-width:1.6;}
+  .clef{fill:var(--ink); font-family:'Segoe UI Symbol','Noto Music','Apple Symbols',serif;}
+  .notehead{fill:var(--ink);}
+  .notehole{fill:var(--card);}
+  .acc{fill:var(--ink); font-family:'Segoe UI Symbol','Noto Music',serif; font-weight:700;}
+  .staff-card.shake{animation:shake .4s;}
+  @keyframes shake{0%,100%{transform:rotate(-.35deg) translateX(0)}20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(4px)}}
+
+  .timer-box{position:absolute; top:14px; right:16px; width:72px; height:72px;}
+  .timer-box svg{transform:rotate(-90deg);}
+  .timer-num{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    font:800 26px Candara,'Segoe UI',sans-serif;
+  }
+  .feedback{
+    position:absolute; left:0; right:0; bottom:8px; text-align:center;
+    font-family:'Palatino Linotype','Book Antiqua',Georgia,serif; font-style:italic;
+    font-size:26px; min-height:34px; pointer-events:none;
+  }
+  .feedback.good{color:var(--teal-deep);}
+  .feedback.bad{color:var(--coral);}
+  .free-name{
+    position:absolute; top:10px; right:22px; font:800 54px 'Palatino Linotype',Georgia,serif;
+    color:var(--gold-deep);
+  }
+  .mic-status{
+    position:absolute; top:14px; left:18px; display:none; align-items:center; gap:9px;
+    font:700 15px Candara,'Segoe UI',sans-serif; color:var(--ink-soft);
+    background:#fff; padding:6px 14px; border:2px solid var(--ink); border-radius:999px;
+    box-shadow:3px 3px 0 var(--shadow);
+  }
+  .mic-status.on{display:flex;}
+  .mic-dot{width:10px; height:10px; border-radius:50%; background:var(--coral); animation:pulse 1.2s infinite;}
+  @keyframes pulse{0%,100%{opacity:.35; transform:scale(.85);} 50%{opacity:1; transform:scale(1.2);}}
+  .mic-status .heard{color:var(--ink); font-weight:800; font-size:17px;}
+  .mic-status .lvl{
+    width:42px; height:9px; border:1.5px solid var(--ink); border-radius:99px;
+    overflow:hidden; background:#F0E9D8; flex:none;
+  }
+  .mic-status .lvl i{display:block; height:100%; width:0; background:var(--teal); transition:width .12s;}
+  .tune-btn{position:absolute; bottom:12px; left:16px; font-size:13px; padding:5px 13px;}
+
+  /* mic check panel */
+  .mc-overlay{
+    position:fixed; inset:0; display:none; align-items:center; justify-content:center;
+    background:rgba(44,54,84,.45); z-index:40;
+  }
+  .mc-overlay.on{display:flex;}
+  .mc-card{
+    background:var(--card); border:2.5px solid var(--ink); border-radius:24px;
+    box-shadow:7px 9px 0 var(--shadow); padding:26px 36px 24px; width:min(480px,92vw); text-align:center;
+  }
+  .mc-card h2{font-family:'Palatino Linotype','Book Antiqua',Georgia,serif; font-style:italic; font-size:30px; margin-bottom:4px;}
+  .mc-hint{color:var(--ink-soft); min-height:40px; margin-bottom:4px; font-size:15px;}
+  .mc-note{font:800 84px 'Palatino Linotype',Georgia,serif; color:var(--gold-deep); min-height:98px; line-height:1.1;}
+  .mc-lvl{height:18px; border:2px solid var(--ink); border-radius:99px; overflow:hidden; background:#F0E9D8; margin:10px 0 16px;}
+  .mc-lvl i{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--teal),var(--gold)); transition:width .1s;}
+  .mc-lab{display:flex; align-items:center; gap:10px; justify-content:center; font-weight:700; color:var(--ink-soft); margin-bottom:12px; font-size:14px;}
+  #mic-device{
+    border:2px solid var(--ink); border-radius:10px; padding:6px 10px; max-width:280px;
+    font:600 14px Candara,'Segoe UI',sans-serif; background:#fff; color:var(--ink);
+  }
+  .mc-err{color:var(--coral); font-weight:700; min-height:22px; margin-bottom:8px; font-size:14px;}
+
+  /* letter buttons */
+  .letters{display:none; gap:12px; margin:2px 0 14px; flex-wrap:wrap; justify-content:center;}
+  body.letters-mode .letters{display:flex;}
+  .letter-btn{
+    width:72px; height:72px; border-radius:50%; border:3px solid var(--ink);
+    font:800 32px Candara,'Segoe UI',sans-serif; color:#fff; cursor:pointer;
+    box-shadow:0 5px 0 var(--shadow); transition:transform .08s, box-shadow .08s;
+  }
+  .letter-btn:hover{transform:translateY(-3px);}
+  .letter-btn:active{transform:translateY(2px); box-shadow:0 1px 0 var(--shadow);}
+
+  /* ============ PIANO ============ */
+  .piano-wrap{
+    width:100%; max-width:1240px; overflow-x:auto; padding-bottom:6px;
+  }
+  .piano-frame{
+    background:linear-gradient(#4a3a2a,#2e2318); border-radius:14px 14px 10px 10px;
+    padding:14px 10px 10px; width:max-content; margin:0 auto;
+    box-shadow:0 10px 24px rgba(44,54,84,.28);
+  }
+  .piano{position:relative; display:flex; height:168px; background:#1c1712; border-radius:0 0 6px 6px;}
+  .wkey{
+    flex:none; background:linear-gradient(#FFFEF9 82%, #EFE8D8);
+    border:1px solid #3a3128; border-top:none; border-radius:0 0 7px 7px;
+    position:relative; cursor:pointer;
+  }
+  .wkey:active,.wkey.down{background:linear-gradient(#F3ECDC 82%, #E2D8C2); transform:translateY(1px);}
+  .bkey{
+    position:absolute; top:0; height:60%;
+    background:linear-gradient(#3d3d44,#17171c 70%,#26262e);
+    border-radius:0 0 5px 5px; cursor:pointer; z-index:2;
+    box-shadow:0 3px 4px rgba(0,0,0,.4);
+  }
+  .bkey:active,.bkey.down{background:linear-gradient(#2b2b31,#101014); height:59%;}
+  .klabel{
+    position:absolute; bottom:8px; left:50%; transform:translateX(-50%);
+    font:800 15px Candara,'Segoe UI',sans-serif; color:var(--ink-soft);
+    pointer-events:none; display:none;
+  }
+  .bkey .klabel{color:#cfc8bd; font-size:11px; bottom:6px;}
+  body.show-labels .klabel{display:block;}
+  .wkey.flash-good{background:linear-gradient(#BDEBDD 82%, #8ED8C3) !important;}
+  .wkey.flash-bad{background:linear-gradient(#F6C4BB 82%, #EFA396) !important;}
+  .bkey.flash-bad{background:linear-gradient(#8a4438,#5f2c23) !important;}
+  .middle-c-dot{
+    position:absolute; bottom:30px; left:50%; transform:translateX(-50%);
+    width:9px; height:9px; border-radius:50%; background:var(--gold); opacity:.85; pointer-events:none;
+  }
+
+  /* ============ RESULTS ============ */
+  #results{justify-content:center;}
+  .results-card{
+    background:var(--card); border:2.5px solid var(--ink); border-radius:28px;
+    box-shadow:7px 9px 0 var(--shadow); padding:38px 52px; text-align:center; max-width:560px; width:100%;
+    animation:pop-in .5s cubic-bezier(.2,1.4,.4,1) both;
+  }
+  .stars{font-size:64px; letter-spacing:.08em; margin:6px 0 2px; min-height:80px;}
+  .stars span{display:inline-block; opacity:.22; transform:scale(.6);}
+  .stars span.lit{opacity:1; color:var(--gold); animation:star-pop .5s cubic-bezier(.2,1.8,.4,1) both;}
+  .stars span:nth-child(2).lit{animation-delay:.25s;}
+  .stars span:nth-child(3).lit{animation-delay:.5s;}
+  @keyframes star-pop{from{transform:scale(.3) rotate(-30deg);} to{transform:scale(1) rotate(0);}}
+  .results-card h2{font-family:'Palatino Linotype','Book Antiqua',Georgia,serif; font-style:italic; font-size:40px; margin-bottom:4px;}
+  .r-sub{color:var(--ink-soft); font-size:17px; margin-bottom:18px;}
+  .r-stats{display:flex; gap:14px; justify-content:center; flex-wrap:wrap; margin-bottom:26px;}
+  .stat{
+    border:2px solid var(--ink); border-radius:16px; padding:10px 18px; background:#fff;
+    box-shadow:3px 3px 0 var(--shadow); min-width:110px;
+  }
+  .stat .v{font:800 28px Candara,'Segoe UI',sans-serif;}
+  .stat .k{font-size:12px; text-transform:uppercase; letter-spacing:.1em; color:var(--ink-soft); font-weight:700;}
+  .big-btn{
+    border:2.5px solid var(--ink); border-radius:999px; padding:13px 30px; margin:0 7px;
+    font:800 19px Candara,'Segoe UI',sans-serif; cursor:pointer;
+    box-shadow:0 5px 0 var(--shadow); transition:transform .08s, box-shadow .08s;
+  }
+  .big-btn:active{transform:translateY(3px); box-shadow:0 1px 0 var(--shadow);}
+  .big-btn.primary{background:var(--gold); color:#fff; border-color:var(--gold-deep);}
+  .big-btn.plain{background:var(--card); color:var(--ink);}
+
+  /* confetti */
+  .confetti{position:fixed; top:-14px; border-radius:3px; z-index:50; pointer-events:none; animation:fall linear forwards;}
+  @keyframes fall{to{transform:translateY(110vh) rotate(720deg);}}
+
+  @media (max-width:760px){
+    .setup{padding:12px;}
+    .timer-box{width:56px; height:56px;}
+    .timer-num{font-size:20px;}
+    .letter-btn{width:58px; height:58px; font-size:26px;}
+  }
+</style>
+
+<div id="app">
+  <div class="float-note" style="top:12%; left:6%;">&#9835;</div>
+  <div class="float-note" style="top:22%; right:8%; animation-delay:-3s; font-size:44px;">&#9833;</div>
+  <div class="float-note" style="bottom:14%; left:12%; animation-delay:-5s; font-size:28px;">&#9834;</div>
+  <div class="float-note" style="bottom:24%; right:14%; animation-delay:-7s;">&#9839;</div>
+
+  <!-- ============ HOME ============ -->
+  <section id="home" class="screen active">
+    <header class="masthead">
+      <div class="studio">Dr. Rosalyn Chen Piano Studio</div>
+      <h1><span class="clef-mark">&#119070;</span> Note <span class="quest">Quest</span></h1>
+      <p class="tag">Spell the note &middot; beat the clock &middot; <b>play it back!</b></p>
+    </header>
+
+    <div class="setup">
+      <div class="opt">
+        <label for="student-name">Student</label>
+        <input id="student-name" placeholder="name (optional)" maxlength="18">
+      </div>
+      <div class="opt">
+        <label>Timer</label>
+        <div class="seg" id="seg-timer">
+          <button data-v="0">Off</button>
+          <button data-v="20" class="on">20s</button>
+          <button data-v="10">10s</button>
+          <button data-v="6">6s</button>
+          <button data-v="3">3s</button>
+        </div>
+      </div>
+      <div class="opt">
+        <label>Answer with</label>
+        <div class="seg" id="seg-answer">
+          <button data-v="piano" class="on">Piano keys</button>
+          <button data-v="letters">Letters</button>
+          <button data-v="mic">My piano &#127908;</button>
+        </div>
+      </div>
+      <div class="opt">
+        <label>Octave</label>
+        <div class="seg" id="seg-strict">
+          <button data-v="any" class="on">Any</button>
+          <button data-v="exact">Exact key</button>
+        </div>
+      </div>
+      <div class="opt">
+        <button class="pill" id="btn-miccheck">&#127908; Mic check</button>
+      </div>
+      <div class="opt">
+        <label>Key names</label>
+        <div class="seg" id="seg-labels">
+          <button data-v="off" class="on">Hidden</button>
+          <button data-v="on">Shown</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modes">
+      <button class="mode-card tint-t" data-mode="treble">
+        <span class="icon">&#119070;</span>
+        <h3>Treble Clef</h3>
+        <p>Lines &amp; spaces, E4&ndash;F5. Every good beginner does fine!</p>
+      </button>
+      <button class="mode-card tint-b" data-mode="bass">
+        <span class="icon">&#119074;</span>
+        <h3>Bass Clef</h3>
+        <p>Lines &amp; spaces, G2&ndash;A3. Grand staff basement.</p>
+      </button>
+      <button class="mode-card tint-g" data-mode="grand">
+        <span class="icon">&#119070;&#119074;</span>
+        <h3>Grand Staff</h3>
+        <p>Both clefs mixed together &mdash; plus middle C.</p>
+      </button>
+      <button class="mode-card tint-l" data-mode="ledger">
+        <span class="icon">&#9733;</span>
+        <h3>Ledger Lines</h3>
+        <p>Above, below &amp; beyond. For note-reading ninjas.</p>
+      </button>
+      <button class="mode-card tint-f" data-mode="free">
+        <span class="icon">&#127929;</span>
+        <h3>Free Play</h3>
+        <p>Press any key &mdash; see it appear on the staff.</p>
+      </button>
+    </div>
+  </section>
+
+  <!-- ============ GAME ============ -->
+  <section id="game" class="screen">
+    <div class="hud">
+      <div class="hud-left">
+        <button class="pill" id="btn-home">&larr; Studio</button>
+        <span class="pill gold" id="hud-mode">Treble Clef</span>
+      </div>
+      <div class="dots" id="dots"></div>
+      <div class="hud-right">
+        <span class="pill" id="hud-streak">&#128293; 0</span>
+        <span class="pill" id="hud-score">&#9834; 0</span>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="staff-card" id="staff-card">
+        <svg class="staff" id="staff" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div class="timer-box" id="timer-box">
+          <svg width="72" height="72" viewBox="0 0 72 72">
+            <circle cx="36" cy="36" r="29" fill="none" stroke="#E9DEC4" stroke-width="7"/>
+            <circle id="timer-ring" cx="36" cy="36" r="29" fill="none" stroke="var(--teal)"
+                    stroke-width="7" stroke-linecap="round" stroke-dasharray="182.2" stroke-dashoffset="0"/>
+          </svg>
+          <div class="timer-num" id="timer-num"></div>
+        </div>
+        <div class="free-name" id="free-name"></div>
+        <div class="mic-status" id="mic-status"><span class="mic-dot"></span><span class="lvl"><i id="mic-lvl"></i></span><span id="mic-text">Listening&hellip;</span></div>
+        <button class="pill tune-btn" id="btn-tune" style="display:none">&#127925; Tune to this piano</button>
+        <div class="feedback" id="feedback"></div>
+      </div>
+    </div>
+
+    <div class="letters" id="letters"></div>
+
+    <div class="piano-wrap">
+      <div class="piano-frame">
+        <div class="piano" id="piano"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ MIC CHECK ============ -->
+  <div class="mc-overlay" id="mc-overlay">
+    <div class="mc-card">
+      <h2>&#127908; Microphone check</h2>
+      <p class="mc-hint" id="mc-hint">Play a note on the piano&hellip;</p>
+      <div class="mc-note" id="mc-note">&ndash;</div>
+      <div class="mc-lvl"><i id="mc-lvl"></i></div>
+      <label class="mc-lab">Microphone
+        <select id="mic-device"></select>
+      </label>
+      <div class="mc-err" id="mc-err"></div>
+      <button class="big-btn primary" id="mc-close">Done</button>
+    </div>
+  </div>
+
+  <!-- ============ RESULTS ============ -->
+  <section id="results" class="screen">
+    <div class="results-card">
+      <div class="stars" id="stars"><span>&#9733;</span><span>&#9733;</span><span>&#9733;</span></div>
+      <h2 id="r-title">Bravo!</h2>
+      <p class="r-sub" id="r-sub"></p>
+      <div class="r-stats">
+        <div class="stat"><div class="v" id="r-correct">0/10</div><div class="k">Correct</div></div>
+        <div class="stat"><div class="v" id="r-streak">0</div><div class="k">Best streak</div></div>
+        <div class="stat"><div class="v" id="r-speed">&mdash;</div><div class="k">Avg speed</div></div>
+        <div class="stat"><div class="v" id="r-score">0</div><div class="k">Score</div></div>
+      </div>
+      <button class="big-btn primary" id="btn-again">Play again</button>
+      <button class="big-btn plain" id="btn-back">Back to studio</button>
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ---------- music helpers ---------- */
+  var LETTERS = ['C','D','E','F','G','A','B'];
+  var SEMIS = {C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+  function midiOf(letter, octave, sharp){ return (octave+1)*12 + SEMIS[letter] + (sharp?1:0); }
+  function diatonic(letter, octave){ return octave*7 + LETTERS.indexOf(letter); }
+  function parseNote(s, clef){ // "E4" -> obj
+    return {letter:s[0], octave:+s[1], clef:clef};
+  }
+
+  var POOLS = {
+    treble: 'E4 F4 G4 A4 B4 C5 D5 E5 F5'.split(' ').map(function(n){return parseNote(n,'t');}),
+    bass:   'G2 A2 B2 C3 D3 E3 F3 G3 A3'.split(' ').map(function(n){return parseNote(n,'b');}),
+  };
+  POOLS.grand = POOLS.treble.concat(POOLS.bass, [parseNote('C4','t')]);
+  POOLS.ledger = [
+    parseNote('C4','t'), parseNote('A5','t'), parseNote('B5','t'), parseNote('C6','t'),
+    parseNote('C4','b'), parseNote('E2','b'), parseNote('D2','b'), parseNote('C2','b')
+  ];
+
+  var MODE_INFO = {
+    treble:{name:'Treble Clef', staff:'treble', range:[3,6]},
+    bass:  {name:'Bass Clef',   staff:'bass',   range:[2,5]},
+    grand: {name:'Grand Staff', staff:'grand',  range:[2,6]},
+    ledger:{name:'Ledger Lines',staff:'grand',  range:[2,6]},
+    free:  {name:'Free Play',   staff:'free',   range:[2,6]}
+  };
+
+  var ROUND_LEN = 10;
+
+  /* ---------- state ---------- */
+  var S = {
+    mode:null, timerSec:20, answerMode:'piano', strict:false, labels:false,
+    notes:[], idx:0, correct:0, streak:0, bestStreak:0, score:0, times:[],
+    awaiting:false, noteStart:0, raf:0, advanceTimer:0
+  };
+
+  /* ---------- dom ---------- */
+  function $(id){ return document.getElementById(id); }
+  var elStaff=$('staff'), elPiano=$('piano'), elFeedback=$('feedback'),
+      elDots=$('dots'), elTimerBox=$('timer-box'), elTimerRing=$('timer-ring'),
+      elTimerNum=$('timer-num'), elFreeName=$('free-name');
+
+  function showScreen(id){
+    ['home','game','results'].forEach(function(s){
+      $(s).classList.toggle('active', s===id);
+    });
+  }
+
+  /* ---------- settings (segmented controls) ---------- */
+  function wireSeg(id, fn){
+    var seg = $(id);
+    seg.addEventListener('click', function(e){
+      var b = e.target.closest('button'); if(!b) return;
+      seg.querySelectorAll('button').forEach(function(x){x.classList.remove('on');});
+      b.classList.add('on');
+      fn(b.dataset.v);
+      saveSettings();
+    });
+  }
+  wireSeg('seg-timer', function(v){ S.timerSec = +v; });
+  wireSeg('seg-answer', function(v){ S.answerMode = v; applyAnswerMode(); });
+  wireSeg('seg-strict', function(v){ S.strict = (v==='exact'); });
+  wireSeg('seg-labels', function(v){ S.labels = (v==='on'); applyLabels(); });
+
+  function applyAnswerMode(){
+    document.body.classList.toggle('letters-mode', S.answerMode==='letters' && S.mode!=='free');
+  }
+  function applyLabels(){
+    document.body.classList.toggle('show-labels', S.labels || S.mode==='free');
+  }
+  function saveSettings(){
+    try{ localStorage.setItem('noteQuest', JSON.stringify({
+      v:2, t:S.timerSec, a:S.answerMode, s:S.strict, l:S.labels, n:$('student-name').value, md:S.micDevice||null
+    })); }catch(e){}
+  }
+  (function loadSettings(){
+    try{
+      var d = JSON.parse(localStorage.getItem('noteQuest')||'null');
+      if(!d) return;
+      if(d.v!==2) d.t = 20; // older saves predate the 20s option — move them to the new default
+      S.timerSec=d.t; S.answerMode=d.a; S.strict=d.s; S.labels=d.l; S.micDevice=d.md||null;
+      $('student-name').value = d.n||'';
+      setSeg('seg-timer', String(d.t)); setSeg('seg-answer', d.a);
+      setSeg('seg-strict', d.s?'exact':'any'); setSeg('seg-labels', d.l?'on':'off');
+    }catch(e){}
+  })();
+  function setSeg(id, v){
+    $(id).querySelectorAll('button').forEach(function(b){
+      b.classList.toggle('on', b.dataset.v===v);
+    });
+  }
+  $('student-name').addEventListener('change', saveSettings);
+
+  function studentName(){ return $('student-name').value.trim(); }
+
+  /* ---------- audio ---------- */
+  var AC=null, master=null;
+  function audio(){
+    if(!AC){
+      AC = new (window.AudioContext||window.webkitAudioContext)();
+      master = AC.createGain(); master.gain.value = .9; master.connect(AC.destination);
+    }
+    if(AC.state==='suspended') AC.resume();
+    return AC;
+  }
+  function freq(m){ return 440*Math.pow(2,(m-69)/12); }
+  function playNote(midi, vel, dur){
+    vel = vel==null?1:vel; dur = dur||1.6;
+    var ac = audio(), t = ac.currentTime, f = freq(midi);
+    var flt = ac.createBiquadFilter();
+    flt.type='lowpass'; flt.frequency.value = Math.min(f*6, 7500); flt.Q.value=.4;
+    flt.connect(master);
+    function osc(type, fr, g, d, detune){
+      var o = ac.createOscillator(), gn = ac.createGain();
+      o.type=type; o.frequency.value=fr; if(detune) o.detune.value=detune;
+      gn.gain.setValueAtTime(0.0001, t);
+      gn.gain.exponentialRampToValueAtTime(g*vel, t+.012);
+      gn.gain.exponentialRampToValueAtTime(0.0001, t+d);
+      o.connect(gn); gn.connect(flt); o.start(t); o.stop(t+d+.05);
+    }
+    osc('sine', f, .42, dur);
+    osc('sine', f, .18, dur*.9, 3);
+    osc('triangle', f*2, .12, dur*.55);
+    osc('sine', f*3, .045, dur*.3);
+  }
+  function playSparkle(){
+    [88, 93, 100].forEach(function(m,i){
+      setTimeout(function(){ playNote(m, .28, .5); }, i*70);
+    });
+  }
+  function playThud(){
+    var ac = audio(), t = ac.currentTime;
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type='sine'; o.frequency.setValueAtTime(140,t); o.frequency.exponentialRampToValueAtTime(90,t+.22);
+    g.gain.setValueAtTime(.28,t); g.gain.exponentialRampToValueAtTime(.0001,t+.3);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t+.32);
+  }
+  function playCombo(){
+    [60,64,67,72].forEach(function(m,i){
+      setTimeout(function(){ playNote(m+12, .3, .45); }, i*80);
+    });
+  }
+  function playFanfare(stars){
+    var seq = stars>=3 ? [60,64,67,72,76] : stars>=2 ? [60,64,67,72] : [60,64,67];
+    seq.forEach(function(m,i){ setTimeout(function(){ playNote(m, .5, 1); }, i*140); });
+  }
+
+  /* ---------- clef glyph calibration ----------
+     Font clef glyphs vary between systems; measure the real ink on a canvas and
+     anchor the treble bowl to the G line and the bass dots to the F line. */
+  var clefCal;
+  function calibrateClefGlyphs(){
+    if(clefCal !== undefined) return clefCal;
+    try{
+      var W=260, H=340, cv = document.createElement('canvas');
+      cv.width=W; cv.height=H;
+      var cx = cv.getContext('2d', {willReadFrequently:true});
+      function ink(ch){
+        cx.clearRect(0,0,W,H);
+        cx.font = '160px "Segoe UI Symbol","Noto Music","Apple Symbols",serif';
+        cx.fillStyle = '#000'; cx.textBaseline = 'alphabetic';
+        cx.fillText(ch, 70, 220);
+        var img = cx.getImageData(0,0,W,H).data, rows=[], top=-1, bot=-1, y, x;
+        for(y=0;y<H;y++){
+          var x1=-1, x2=-1;
+          for(x=0;x<W;x++) if(img[(y*W+x)*4+3]>40){ if(x1<0)x1=x; x2=x; }
+          rows.push(x1<0?null:[x1,x2]);
+          if(x1>=0){ if(top<0)top=y; bot=y; }
+        }
+        return {rows:rows, top:top, bot:bot};
+      }
+      var g = ink('𝄞'); // treble
+      if(g.top<0) throw 0;
+      var bowlY=-1, wMax=-1, y0=Math.round(g.top+(g.bot-g.top)*0.42), y;
+      for(y=y0; y<=g.bot; y++) if(g.rows[y]){
+        var w = g.rows[y][1]-g.rows[y][0];
+        if(w>wMax){ wMax=w; bowlY=y; }
+      }
+      var f = ink('𝄢'); // bass
+      if(f.top<0) throw 0;
+      var left=1e9, right=-1;
+      for(y=f.top;y<=f.bot;y++) if(f.rows[y]){
+        if(f.rows[y][0]<left) left=f.rows[y][0];
+        if(f.rows[y][1]>right) right=f.rows[y][1];
+      }
+      var stripX = right - 0.16*(right-left), dotTop=-1, dotBot=-1;
+      for(y=f.top;y<=f.bot;y++)
+        if(f.rows[y] && f.rows[y][1]>=stripX){ if(dotTop<0)dotTop=y; dotBot=y; }
+      clefCal = {base:220, size:160,
+        g:{top:g.top, bot:g.bot, anchor:bowlY},
+        f:{top:f.top, bot:f.bot, anchor:(dotTop+dotBot)/2}};
+    }catch(e){ clefCal = null; }
+    return clefCal;
+  }
+
+  /* ---------- staff drawing ---------- */
+  // layouts: single staff lines y 70..134 (viewBox 640x210); grand: treble 40..104, bass 160..224 (640x280)
+  function staffSVG(note){
+    var mode = S.mode, layout = MODE_INFO[mode].staff;
+    var parts = [], vbH;
+    function lines(top){
+      for(var i=0;i<5;i++)
+        parts.push('<line class="staff-line" x1="26" x2="614" y1="'+(top+i*16)+'" y2="'+(top+i*16)+'"/>');
+    }
+    function trebleClef(top){
+      var cal = calibrateClefGlyphs(), Gline = top+48; // 2nd line from bottom
+      if(cal){
+        var fs = cal.size * 112 / (cal.g.bot - cal.g.top); // clef ink spans ~7 staff spaces
+        var y = Gline - (cal.g.anchor - cal.base) * fs / cal.size;
+        parts.push('<text class="clef" x="34" y="'+y.toFixed(1)+'" font-size="'+fs.toFixed(1)+'">&#119070;</text>');
+      } else {
+        parts.push('<text class="clef" x="38" y="'+(top+32)+'" font-size="88" dominant-baseline="central">&#119070;</text>');
+      }
+    }
+    function bassClef(top){
+      var cal = calibrateClefGlyphs(), Fline = top+16; // 2nd line from top
+      if(cal){
+        var fs = cal.size * 56 / (cal.f.bot - cal.f.top); // clef ink spans ~3.5 staff spaces
+        var y = Fline - (cal.f.anchor - cal.base) * fs / cal.size;
+        parts.push('<text class="clef" x="40" y="'+y.toFixed(1)+'" font-size="'+fs.toFixed(1)+'">&#119074;</text>');
+      } else {
+        parts.push('<text class="clef" x="42" y="'+(top+25)+'" font-size="42" dominant-baseline="central">&#119074;</text>');
+      }
+    }
+    function yFor(n, top, bottomLetter, bottomOct){
+      var refD = diatonic(bottomLetter, bottomOct);
+      return (top+64) - (diatonic(n.letter,n.octave) - refD)*8;
+    }
+    function drawNote(n, top, bottomLetter, bottomOct, x){
+      var y = yFor(n, top, bottomLetter, bottomOct);
+      // ledger lines
+      var ly;
+      for(ly = top-16; ly >= y-4; ly -= 16)
+        parts.push('<line class="staff-line" x1="'+(x-20)+'" x2="'+(x+20)+'" y1="'+ly+'" y2="'+ly+'"/>');
+      for(ly = top+80; ly <= y+4; ly += 16)
+        parts.push('<line class="staff-line" x1="'+(x-20)+'" x2="'+(x+20)+'" y1="'+ly+'" y2="'+ly+'"/>');
+      if(n.sharp)
+        parts.push('<text class="acc" x="'+(x-34)+'" y="'+(y+9)+'" font-size="30">&#9839;</text>');
+      parts.push('<g transform="translate('+x+','+y+') rotate(-18)">'+
+        '<ellipse class="notehead" rx="11" ry="7.6"/>'+
+        '<ellipse class="notehole" rx="5.6" ry="3.6" transform="rotate(-42)"/></g>');
+    }
+
+    var noteX = 350;
+    if(layout==='treble' || (layout==='free' && note && note.octave>=4) || (layout==='free' && !note)){
+      vbH = 210; lines(70); trebleClef(70);
+      if(note) drawNote(note, 70, 'E', 4, noteX);
+    } else if(layout==='bass' || layout==='free'){
+      vbH = 210; lines(70); bassClef(70);
+      if(note) drawNote(note, 70, 'G', 2, noteX);
+    } else { // grand
+      vbH = 280;
+      lines(40); trebleClef(40);
+      lines(160); bassClef(160);
+      parts.push('<line class="staff-line" x1="26" x2="26" y1="40" y2="224"/>');
+      parts.push('<line class="staff-line" x1="614" x2="614" y1="40" y2="224" stroke-width="3"/>');
+      if(note){
+        if(note.clef==='b') drawNote(note, 160, 'G', 2, noteX);
+        else drawNote(note, 40, 'E', 4, noteX);
+      }
+    }
+    elStaff.setAttribute('viewBox','0 0 640 '+vbH);
+    elStaff.innerHTML = parts.join('');
+  }
+
+  /* ---------- piano ---------- */
+  function buildPiano(lowOct, highOct){
+    elPiano.innerHTML = '';
+    var whites = [];
+    for(var o=lowOct; o<=highOct; o++){
+      for(var li=0; li<7; li++){
+        whites.push({letter:LETTERS[li], octave:o});
+        if(o===highOct && li===0) { o=highOct+1; break; } // stop after top C
+      }
+    }
+    var n = whites.length;
+    whites.forEach(function(w, i){
+      var k = document.createElement('div');
+      k.className='wkey';
+      k.dataset.letter=w.letter; k.dataset.octave=w.octave; k.dataset.midi=midiOf(w.letter,w.octave,false);
+      var lbl = document.createElement('span'); lbl.className='klabel'; lbl.textContent=w.letter;
+      k.appendChild(lbl);
+      if(w.letter==='C' && w.octave===4){
+        var dot=document.createElement('span'); dot.className='middle-c-dot'; k.appendChild(dot);
+      }
+      elPiano.appendChild(k);
+      // black key to the right?
+      if(i<n-1 && 'CDFGA'.indexOf(w.letter)>=0){
+        var b = document.createElement('div');
+        b.className='bkey';
+        b.dataset.letter=w.letter; b.dataset.octave=w.octave; b.dataset.midi=midiOf(w.letter,w.octave,true);
+        b.dataset.black='1'; b.dataset.wi=i; // index of the white key to its left
+        var bl=document.createElement('span'); bl.className='klabel'; bl.textContent=w.letter+'♯';
+        b.appendChild(bl);
+        elPiano.appendChild(b);
+      }
+    });
+    layoutPiano();
+  }
+  // Size every key in exact pixels so black keys always sit in their gaps,
+  // whatever the window width (percent layouts drift once keys hit min-width).
+  function layoutPiano(){
+    var whiteEls = elPiano.querySelectorAll('.wkey'), n = whiteEls.length;
+    if(!n) return;
+    var wrap = document.querySelector('.piano-wrap');
+    var avail = Math.max(320, wrap.clientWidth) - 22; // frame padding
+    var ww = Math.max(27, Math.min(58, Math.floor(avail/n)));
+    var bw = Math.round(ww*0.62);
+    whiteEls.forEach(function(k){ k.style.width = ww+'px'; });
+    elPiano.querySelectorAll('.bkey').forEach(function(b){
+      b.style.width = bw+'px';
+      b.style.left = ((+b.dataset.wi+1)*ww - bw/2)+'px';
+    });
+  }
+  window.addEventListener('resize', function(){
+    clearTimeout(S.rszT); S.rszT = setTimeout(layoutPiano, 120);
+  });
+  if(window.ResizeObserver){
+    new ResizeObserver(function(){
+      clearTimeout(S.rszT); S.rszT = setTimeout(layoutPiano, 120);
+    }).observe(document.querySelector('.piano-wrap'));
+  }
+
+  elPiano.addEventListener('pointerdown', function(e){
+    var k = e.target.closest('.wkey,.bkey'); if(!k) return;
+    e.preventDefault();
+    var midi = +k.dataset.midi, black = !!k.dataset.black;
+    playNote(midi);
+    k.classList.add('down'); setTimeout(function(){k.classList.remove('down');},150);
+    if(S.mode==='free'){
+      showFreeNote(k.dataset.letter, +k.dataset.octave, black);
+    } else if(S.awaiting && S.answerMode!=='letters'){
+      answer({letter:k.dataset.letter, octave:+k.dataset.octave, black:black,
+              name:k.dataset.letter+(black?'♯':''), exact:true, el:k});
+    }
+  });
+
+  /* ---------- letter buttons ---------- */
+  (function buildLetters(){
+    var box = $('letters');
+    LETTERS.forEach(function(L){
+      var b = document.createElement('button');
+      b.className='letter-btn'; b.textContent=L;
+      b.style.background='var(--c-'+L+')';
+      b.addEventListener('click', function(){
+        if(S.mode==='free' || !S.awaiting || S.answerMode!=='letters') return;
+        answer({letter:L, octave:null, black:false, el:null});
+      });
+      box.appendChild(b);
+    });
+  })();
+
+  /* ---------- computer keyboard ---------- */
+  document.addEventListener('keydown', function(e){
+    if(e.repeat) return;
+    var L = e.key.toUpperCase();
+    if(LETTERS.indexOf(L)<0) return;
+    if($('student-name')===document.activeElement) return;
+    if(S.mode==='free' && $('game').classList.contains('active')){
+      playNote(midiOf(L,4,false)); showFreeNote(L,4,false);
+    } else if(S.awaiting && !S.strict){
+      playNote(midiOf(L, S.mode==='bass'?3:4, false));
+      answer({letter:L, octave:null, black:false, el:null});
+    }
+  });
+
+  /* ---------- free play ---------- */
+  function showFreeNote(letter, octave, sharp){
+    staffSVG({letter:letter, octave:octave, sharp:sharp});
+    var flats = {C:'D♭',D:'E♭',F:'G♭',G:'A♭',A:'B♭'};
+    elFreeName.textContent = sharp ? letter+'♯ / '+flats[letter] : letter;
+  }
+
+  /* ---------- round flow ---------- */
+  function pickNotes(pool){
+    var out=[], last=null;
+    for(var i=0;i<ROUND_LEN;i++){
+      var n;
+      do{ n = pool[Math.floor(Math.random()*pool.length)];
+      }while(pool.length>1 && last && n.letter===last.letter); // repeat letters confuse mic ring-over too
+      out.push(n); last=n;
+    }
+    return out;
+  }
+
+  function startRound(mode){
+    clearTimeout(S.advanceTimer); cancelAnimationFrame(S.raf);
+    S.mode = mode;
+    var info = MODE_INFO[mode];
+    $('hud-mode').textContent = info.name;
+    buildPiano(info.range[0], info.range[1]);
+    applyAnswerMode(); applyLabels();
+    elFeedback.textContent=''; elFeedback.className='feedback';
+    elFreeName.textContent='';
+    showScreen('game');
+    audio(); // unlock on user gesture
+    initMIDI();
+    $('btn-tune').style.display = (S.answerMode==='mic') ? '' : 'none';
+    mic.calibrating = false;
+
+    if(mode==='free'){
+      elTimerBox.style.display='none'; elDots.innerHTML='';
+      $('hud-streak').style.display='none'; $('hud-score').style.display='none';
+      staffSVG(null);
+      if(S.answerMode==='mic'){
+        startMic();
+        elFeedback.textContent='Play any note — on screen or on your piano!';
+      } else {
+        elFeedback.textContent='Press any key on the piano!';
+      }
+      return;
+    }
+    $('hud-streak').style.display=''; $('hud-score').style.display='';
+    S.notes = pickNotes(POOLS[mode]);
+    S.idx=0; S.correct=0; S.streak=0; S.bestStreak=0; S.score=0; S.times=[];
+    updateHUD();
+    buildDots();
+    if(S.answerMode==='mic'){
+      // don't deal the first note (or start its timer) until the mic is live
+      startMic(function(){
+        if($('game').classList.contains('active') && S.mode===mode) nextNote();
+      });
+    } else {
+      stopMic(false);
+      nextNote();
+    }
+  }
+
+  function buildDots(){
+    elDots.innerHTML='';
+    for(var i=0;i<ROUND_LEN;i++){
+      var d=document.createElement('span'); d.className='dot'; elDots.appendChild(d);
+    }
+  }
+  function markDot(i, cls){
+    var dots = elDots.children;
+    if(dots[i]){ dots[i].classList.remove('now'); if(cls) dots[i].classList.add(cls); }
+    if(cls===null && dots[i]) dots[i].classList.add('now');
+  }
+  function updateHUD(){
+    $('hud-streak').innerHTML='&#128293; '+S.streak;
+    $('hud-score').innerHTML='&#9834; '+S.score;
+    $('hud-streak').classList.toggle('hot', S.streak>=3);
+  }
+
+  function nextNote(){
+    if(S.idx >= ROUND_LEN){ endRound(); return; }
+    markDot(S.idx, null);
+    if(S.stickyMsg){ // keep e.g. the mic-fallback notice visible for one note
+      elFeedback.className='feedback bad'; elFeedback.textContent=S.stickyMsg; S.stickyMsg=null;
+    } else {
+      elFeedback.textContent=''; elFeedback.className='feedback';
+    }
+    clearKeyFlash();
+    staffSVG(S.notes[S.idx]);
+    S.awaiting = true;
+    S.noteStart = performance.now();
+    // remember what the mic already hears (previous note ringing) so it isn't taken as the answer
+    mic.pcAtQuestionStart = mic.sounding ? mic.lastHeardPC : -1;
+    startTimer();
+  }
+
+  /* ---------- timer ---------- */
+  function startTimer(){
+    cancelAnimationFrame(S.raf);
+    if(!S.timerSec){ elTimerBox.style.display='none'; return; }
+    elTimerBox.style.display='';
+    var total = S.timerSec*1000, C = 182.2;
+    function tick(){
+      var left = total - (performance.now()-S.noteStart);
+      if(left<=0){ timeUp(); return; }
+      var frac = left/total;
+      elTimerRing.setAttribute('stroke-dashoffset', String(C*(1-frac)));
+      elTimerRing.setAttribute('stroke', frac<.34 ? 'var(--coral)' : frac<.67 ? 'var(--gold)' : 'var(--teal)');
+      elTimerNum.textContent = Math.ceil(left/1000);
+      S.raf = requestAnimationFrame(tick);
+    }
+    tick();
+  }
+
+  /* ---------- answering ---------- */
+  function correctMidi(n){ return midiOf(n.letter, n.octave, false); }
+
+  function answer(a){
+    if(!S.awaiting) return;
+    var n = S.notes[S.idx];
+    var ok;
+    if(a.black) ok = false;
+    else if(S.strict && a.exact && a.octave!=null)
+      ok = (a.letter===n.letter && a.octave===n.octave);
+    else ok = (a.letter===n.letter);
+
+    S.awaiting=false; cancelAnimationFrame(S.raf);
+    var elapsed = (performance.now()-S.noteStart)/1000;
+
+    if(ok){
+      S.times.push(elapsed);
+      S.correct++; S.streak++; S.bestStreak=Math.max(S.bestStreak,S.streak);
+      var base = S.timerSec ? S.timerSec : 8;
+      S.score += 100 + Math.max(0, Math.round(50*(1 - elapsed/base)));
+      markDot(S.idx,'yes');
+      elFeedback.className='feedback good';
+      elFeedback.textContent = praise() + '  That’s ' + n.letter + '!';
+      if(a.el) flashKey(a.el,'flash-good');
+      playSparkle();
+      if(S.streak>0 && S.streak%5===0){ playCombo(); confetti(30); }
+      updateHUD();
+      S.advanceTimer = setTimeout(function(){ S.idx++; nextNote(); }, 950);
+    } else {
+      S.streak=0;
+      markDot(S.idx,'no');
+      elFeedback.className='feedback bad';
+      elFeedback.textContent = a.black
+        ? 'That was ' + (a.name||'a black key') + ' — the answer is ' + n.letter + '.'
+        : 'Almost! That was ' + n.letter + '.';
+      if(a.el) flashKey(a.el,'flash-bad');
+      revealCorrect(n);
+      $('staff-card').classList.add('shake');
+      setTimeout(function(){$('staff-card').classList.remove('shake');},450);
+      playThud();
+      setTimeout(function(){ playNote(correctMidi(n), .9); }, 420);
+      updateHUD();
+      S.advanceTimer = setTimeout(function(){ S.idx++; nextNote(); }, 1800);
+    }
+  }
+
+  function timeUp(){
+    if(!S.awaiting) return;
+    S.awaiting=false; S.streak=0;
+    var n = S.notes[S.idx];
+    markDot(S.idx,'no');
+    elFeedback.className='feedback bad';
+    elFeedback.textContent = 'Time’s up — that was ' + n.letter + '.';
+    revealCorrect(n);
+    playThud();
+    setTimeout(function(){ playNote(correctMidi(n), .9); }, 380);
+    updateHUD();
+    S.advanceTimer = setTimeout(function(){ S.idx++; nextNote(); }, 1800);
+  }
+
+  function revealCorrect(n){
+    var m = correctMidi(n);
+    var sel = S.strict ? '[data-midi="'+m+'"]' : '.wkey[data-letter="'+n.letter+'"]';
+    elPiano.querySelectorAll(sel).forEach(function(k){
+      if(!k.dataset.black) k.classList.add('flash-good');
+    });
+  }
+  function flashKey(el, cls){ el.classList.add(cls); }
+  function clearKeyFlash(){
+    elPiano.querySelectorAll('.flash-good,.flash-bad').forEach(function(k){
+      k.classList.remove('flash-good','flash-bad');
+    });
+  }
+
+  var PRAISE = ['Bravo!','Perfetto!','Molto bene!','Yes!','Beautiful!','Encore!','Nailed it!','Fortissimo!'];
+  function praise(){ return PRAISE[Math.floor(Math.random()*PRAISE.length)]; }
+
+  /* ---------- results ---------- */
+  function endRound(){
+    stopMic(false); // pause listening on the results screen (keeps permission)
+    var stars = S.correct>=9 ? 3 : S.correct>=7 ? 2 : S.correct>=5 ? 1 : 0;
+    var name = studentName();
+    var titles = [
+      ['Keep practicing!','Every maestro started here.'],
+      ['Good work'+(name?', '+name:'')+'!','You’re getting there — one more round?'],
+      ['Bravo'+(name?', '+name:'')+'!','Strong note-reading. Almost perfect!'],
+      ['Magnifico'+(name?', '+name:'')+'!','A note-spelling virtuoso!']
+    ];
+    $('r-title').textContent = titles[stars][0];
+    $('r-sub').textContent = titles[stars][1];
+    $('r-correct').textContent = S.correct+'/'+ROUND_LEN;
+    $('r-streak').textContent = S.bestStreak;
+    $('r-score').textContent = S.score;
+    var avg = S.times.length ? (S.times.reduce(function(a,b){return a+b;},0)/S.times.length) : 0;
+    $('r-speed').textContent = avg ? avg.toFixed(1)+'s' : '—';
+    var starEls = $('stars').children;
+    for(var i=0;i<3;i++) starEls[i].classList.toggle('lit', i<stars);
+    showScreen('results');
+    playFanfare(stars);
+    if(stars>=2) confetti(stars===3?120:60);
+  }
+
+  /* ---------- confetti ---------- */
+  function confetti(count){
+    var colors = ['#E8604C','#F08A3C','#E9C24A','#8FBF5A','#3FA98F','#5B7FC7','#9A6BB5','#D9A441'];
+    for(var i=0;i<count;i++){
+      var c = document.createElement('div');
+      c.className='confetti';
+      var size = 6+Math.random()*8;
+      c.style.cssText = 'left:'+(Math.random()*100)+'vw;width:'+size+'px;height:'+(size*.6)+'px;'+
+        'background:'+colors[i%colors.length]+';animation-duration:'+(1.6+Math.random()*1.8)+'s;'+
+        'animation-delay:'+(Math.random()*.5)+'s;';
+      document.body.appendChild(c);
+      (function(el){ setTimeout(function(){ el.remove(); }, 4200); })(c);
+    }
+  }
+
+  /* ---------- shared: name a played midi note ---------- */
+  var NATURAL = {0:'C',2:'D',4:'E',5:'F',7:'G',9:'A',11:'B'};
+  function midiToName(m){
+    var semi = ((m%12)+12)%12, oct = Math.floor(m/12)-1;
+    if(NATURAL[semi]!=null) return {letter:NATURAL[semi], octave:oct, sharp:false, display:NATURAL[semi]+oct};
+    return {letter:NATURAL[semi-1], octave:oct, sharp:true, display:NATURAL[semi-1]+'♯'+oct};
+  }
+  function handlePlayedNote(n, exact){
+    if(S.mode==='free' && $('game').classList.contains('active')){
+      showFreeNote(n.letter, n.octave, n.sharp);
+    } else if(S.awaiting){
+      answer({letter:n.letter, octave:n.octave, black:n.sharp, name:n.display, exact:exact, el:null});
+    }
+  }
+
+  /* ---------- microphone listening (acoustic piano) ---------- */
+  var mic = {stream:null, analyser:null, raf:0, buf:null, frame:0, calibrating:false,
+             hist:[], sounding:false, soundingSince:0, silFrames:0,
+             lastHeardPC:-1, lastHeardAt:0, lastFreePC:-1, freeShownFor:-1, pcAtQuestionStart:-1};
+  var elMicStatus=$('mic-status'), elMicText=$('mic-text'), elMicLvl=$('mic-lvl');
+
+  function setMicStatus(on, html){
+    elMicStatus.classList.toggle('on', on);
+    if(html!=null) elMicText.innerHTML = html;
+  }
+  function startMic(onReady){
+    if(mic.stream){ setMicStatus(true,'Listening&hellip;'); loopMic(); if(onReady) onReady(); return; }
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      micFail(); if(onReady) onReady(); return;
+    }
+    setMicStatus(true,'Starting microphone&hellip;');
+    var cons = {echoCancellation:false, noiseSuppression:false, autoGainControl:true, voiceIsolation:false};
+    if(S.micDevice) cons.deviceId = {exact:S.micDevice};
+    navigator.mediaDevices.getUserMedia({audio:cons})
+      .then(function(stream){
+        mic.stream = stream;
+        var ac = audio();
+        var src = ac.createMediaStreamSource(stream);
+        mic.analyser = ac.createAnalyser();
+        mic.analyser.fftSize = 4096; // larger window = solid low-note detection
+        src.connect(mic.analyser);
+        mic.buf = new Float32Array(mic.analyser.fftSize);
+        setMicStatus(true,'Listening&hellip;');
+        loopMic();
+        if(onReady) onReady();
+      })
+      .catch(function(err){
+        if(err && err.name==='OverconstrainedError' && S.micDevice){
+          S.micDevice=null; saveSettings(); startMic(onReady); return; // saved mic unplugged — use default
+        }
+        micFail(err); if(onReady) onReady();
+      });
+  }
+  function micFail(err){
+    if(mic.checkOnly){ // inside the Mic check panel: report there, change nothing else
+      var m1 = 'Could not start the microphone.';
+      if(location.protocol==='file:') m1='The browser blocks the microphone for files opened directly — close this and start with “Start Note Quest.bat”.';
+      else if(err && err.name==='NotAllowedError') m1=(window.self!==window.top)
+        ? 'The microphone is blocked in this embedded page — use Start Note Quest.bat on the PC instead.'
+        : 'Permission denied — click the icon at the left of the address bar and set Microphone to Allow, then reload.';
+      else if(err && err.name==='NotFoundError') m1='No microphone was found on this computer.';
+      $('mc-err').textContent = m1;
+      setMicStatus(false);
+      return;
+    }
+    var msg = 'Microphone unavailable — answer on the screen piano instead.';
+    if(location.protocol==='file:'){
+      msg = 'The browser blocks the microphone for files opened directly — close this and double-click “Start Note Quest.bat” instead.';
+    } else if(err && err.name==='NotAllowedError'){
+      msg = (window.self!==window.top)
+        ? 'The microphone is blocked in this embedded page — use Start Note Quest.bat on the PC instead.'
+        : 'Microphone permission was denied — click the mic icon in the address bar to allow it, then try again.';
+    } else if(err && err.name==='NotFoundError'){
+      msg = 'No microphone was found on this computer.';
+    }
+    setMicStatus(false);
+    $('btn-tune').style.display='none';
+    S.answerMode='piano'; setSeg('seg-answer','piano'); applyAnswerMode();
+    S.stickyMsg = msg;
+    elFeedback.className='feedback bad';
+    elFeedback.textContent = msg;
+  }
+  function stopMic(release){
+    cancelAnimationFrame(mic.raf); mic.raf=0;
+    setMicStatus(false);
+    if(release && mic.stream){
+      mic.stream.getTracks().forEach(function(t){ t.stop(); });
+      mic.stream=null; mic.analyser=null;
+    }
+  }
+  function loopMic(){
+    cancelAnimationFrame(mic.raf);
+    (function frame(){
+      mic.raf = requestAnimationFrame(frame);
+      mic.frame++; if(mic.frame%2) return; // ~30fps is plenty
+      if(!mic.analyser) return;
+      mic.analyser.getFloatTimeDomainData(mic.buf);
+      // live level meter (sampled)
+      var lvl=0, li;
+      for(li=0; li<mic.buf.length; li+=8) lvl += mic.buf[li]*mic.buf[li];
+      lvl = Math.sqrt(lvl/(mic.buf.length/8));
+      elMicLvl.style.width = Math.min(100, Math.round(lvl*1100))+'%';
+      var mcOpen = $('mc-overlay').classList.contains('on');
+      if(mcOpen){
+        $('mc-lvl').style.width = Math.min(100, Math.round(lvl*1100))+'%';
+        mic.peak = Math.max(lvl, (mic.peak||0)*0.98);
+        $('mc-hint').textContent = mic.peak < 0.02
+          ? 'No sound is reaching this microphone — play louder, move closer, or pick a different mic below.'
+          : 'Play single notes — each one should appear below as you play.';
+      }
+      // adaptive noise floor: fans, hum and AGC hiss are steady — a piano note
+      // must clearly rise above whatever this room constantly produces
+      if(mic.floor===undefined) mic.floor = lvl;
+      mic.floor = (lvl < mic.floor) ? lvl : Math.min(mic.floor*1.01 + 0.00005, 0.05);
+      var now = performance.now();
+      if(lvl < Math.max(0.006, mic.floor*3)){
+        mic.silFrames++;
+        if(mic.silFrames>=4){ mic.sounding=false; mic.hist.length=0; }
+        if(mcOpen && mic.silFrames>25) $('mc-note').innerHTML='&ndash;';
+        return;
+      }
+      var f = detectPitch(mic.buf, AC.sampleRate);
+      if(f<0){
+        mic.silFrames++;
+        if(mic.silFrames>=4){ mic.sounding=false; mic.hist.length=0; }
+        if(mcOpen && mic.silFrames>25) $('mc-note').innerHTML='&ndash;';
+        return;
+      }
+      mic.silFrames = 0;
+      if(!mic.sounding){ mic.sounding=true; mic.soundingSince=now; }
+      var m = Math.round(69 + 12*Math.log2(f/440));
+      if(m<36 || m>96) return; // below C2 is mains hum / rumble, not a lesson note
+      if(mcOpen) $('mc-note').textContent = midiToName(m+(S.micOffset||0)).display;
+      // majority vote on the note LETTER (pitch class): piano harmonics make the
+      // detector flip octaves frame to frame, which must not block acceptance
+      mic.hist.push({m:m, t:now});
+      if(mic.hist.length>8) mic.hist.shift();
+      var pc = ((m%12)+12)%12, votes=0, i;
+      for(i=0;i<mic.hist.length;i++)
+        if(((mic.hist[i].m%12)+12)%12===pc && now-mic.hist[i].t<500) votes++;
+      if(votes>=4) heardNote(m);
+    })();
+  }
+  function heardNote(rawM){
+    if(mic.calibrating){ finishTune(rawM); return; }
+    var m = rawM + (S.micOffset||0);
+    var n = midiToName(m);
+    var pc = ((m%12)+12)%12, now = performance.now();
+    if(pc!==mic.lastHeardPC || now-mic.lastHeardAt>800)
+      setMicStatus(true,'Heard: <span class="heard">'+n.display+'</span>');
+    mic.lastHeardPC=pc; mic.lastHeardAt=now;
+    if(!$('game').classList.contains('active')) return;
+    if(S.mode==='free'){
+      // show each sustained sound once; a new press or new pitch shows again
+      if(pc===mic.lastFreePC && mic.freeShownFor===mic.soundingSince) return;
+      mic.lastFreePC=pc; mic.freeShownFor=mic.soundingSince;
+      handlePlayedNote(n, false);
+      return;
+    }
+    if(!(S.awaiting && S.answerMode==='mic')) return;
+    // ignore only what was ALREADY ringing when this question appeared
+    if(mic.soundingSince <= S.noteStart && pc===mic.pcAtQuestionStart) return;
+    // octave from a real piano is detected loosely; match by letter (exact:false)
+    handlePlayedNote(n, false);
+  }
+  window.__nq = {heard:heardNote, state:S, mic:mic}; // debug/test hooks
+  /* ---------- mic check panel ---------- */
+  function openMicCheck(){
+    $('mc-overlay').classList.add('on');
+    $('mc-err').textContent=''; $('mc-note').innerHTML='&ndash;';
+    mic.peak = 0;
+    S.micOffset = 0; // mic check shows raw reality; re-tune afterwards if the piano is flat
+    mic.checkOnly = !($('game').classList.contains('active') && S.answerMode==='mic');
+    audio();
+    startMic(function(){ listMics(); });
+  }
+  $('btn-miccheck').addEventListener('click', openMicCheck);
+  elMicStatus.style.cursor='pointer';
+  elMicStatus.title='Click to open the microphone check';
+  elMicStatus.addEventListener('click', openMicCheck);
+  $('mc-close').addEventListener('click', function(){
+    $('mc-overlay').classList.remove('on');
+    // keep listening only if a My-piano round is underway
+    if(!($('game').classList.contains('active') && S.answerMode==='mic')) stopMic(true);
+    mic.checkOnly=false;
+  });
+  function listMics(){
+    if(!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+    navigator.mediaDevices.enumerateDevices().then(function(devs){
+      var sel=$('mic-device'); sel.innerHTML='';
+      devs.filter(function(d){return d.kind==='audioinput';}).forEach(function(d,i){
+        var o=document.createElement('option'); o.value=d.deviceId;
+        o.textContent=d.label||('Microphone '+(i+1));
+        if(d.deviceId===S.micDevice) o.selected=true;
+        sel.appendChild(o);
+      });
+    });
+  }
+  $('mic-device').addEventListener('change', function(){
+    S.micDevice = this.value || null; saveSettings();
+    stopMic(true);
+    startMic(function(){ listMics(); });
+  });
+
+  /* "Tune to this piano" — many home pianos sit a semitone or more flat */
+  $('btn-tune').addEventListener('click', function(){
+    audio();
+    if(!mic.stream) startMic();
+    mic.calibrating = true;
+    if(S.mode!=='free'){ S.awaiting=false; cancelAnimationFrame(S.raf); }
+    setMicStatus(true,'Play <b>middle C</b> on the piano&hellip;');
+  });
+  function finishTune(rawM){
+    var rel = ((rawM%12)+12)%12;
+    var o = rel<=6 ? -rel : 12-rel; // semitones to the nearest C
+    if(Math.abs(o)>2){ // pianos are rarely >2 semitones off — that wasn't a C
+      setMicStatus(true,'That didn’t sound like a C — play <b>middle C</b> again&hellip;');
+      mic.hist.length = 0;
+      return;
+    }
+    S.micOffset = o;
+    mic.calibrating = false;
+    mic.hist.length = 0;
+    setMicStatus(true, o===0 ? 'In tune! &#9834;' :
+      'Tuned: piano sounds '+Math.abs(o)+' semitone'+(Math.abs(o)>1?'s':'')+' '+(o>0?'flat':'sharp'));
+    if(S.mode!=='free' && $('game').classList.contains('active')){
+      setTimeout(function(){ S.noteStart=performance.now(); S.awaiting=true; startTimer(); }, 600);
+    }
+  }
+  // autocorrelation pitch detector (time-domain, ACF2+ style)
+  function detectPitch(buf, sr){
+    var SIZE = buf.length, rms=0, i, j;
+    for(i=0;i<SIZE;i++) rms += buf[i]*buf[i];
+    rms = Math.sqrt(rms/SIZE);
+    if(rms < 0.005) return -1;
+    var thres=0.2, r1=0, r2=SIZE-1;
+    for(i=0;i<SIZE/2;i++) if(Math.abs(buf[i])<thres){ r1=i; break; }
+    for(i=1;i<SIZE/2;i++) if(Math.abs(buf[SIZE-i])<thres){ r2=SIZE-i; break; }
+    var b = buf.subarray(r1, r2), N = b.length;
+    if(N<220) return -1;
+    var maxLag = Math.min(N-1, Math.floor(sr/50)); // down to ~G1
+    var c = new Float32Array(maxLag+1);
+    for(i=0;i<=maxLag;i++){ var s=0; for(j=0;j<N-i;j++) s += b[j]*b[j+i]; c[i]=s; }
+    var d=0; while(d<maxLag && c[d]>c[d+1]) d++;
+    var maxval=-1;
+    for(i=d;i<=maxLag;i++) if(c[i]>maxval) maxval=c[i];
+    // quality gate: a real tone correlates strongly with itself; noise doesn't
+    if(maxval < 0.3*c[0]) return -1;
+    // pick the EARLIEST strong local peak, not the global max — on real piano
+    // tones the global max often sits at 2x/3x the true period (reads a whole
+    // octave or an octave+fifth too low, e.g. played C shows F)
+    var T0=-1;
+    for(i=Math.max(d,2); i<maxLag; i++){
+      if(c[i]>=0.9*maxval && c[i]>=c[i-1] && c[i]>=c[i+1]){ T0=i; break; }
+    }
+    if(T0<0) return -1;
+    var x1=c[T0-1], x2=c[T0], x3=c[T0+1];
+    var a=(x1+x3-2*x2)/2, bcoef=(x3-x1)/2;
+    if(a) T0 = T0 - bcoef/(2*a);
+    if(T0<=0) return -1;
+    return sr/T0;
+  }
+  window.__nqDetectPitch = detectPitch; // exposed for testing
+
+  /* ---------- MIDI (digital pianos over USB) ---------- */
+  var midiReady = false;
+  function initMIDI(){
+    if(midiReady || !navigator.requestMIDIAccess) return;
+    midiReady = true;
+    navigator.requestMIDIAccess().then(function(access){
+      function hook(){ access.inputs.forEach(function(inp){ inp.onmidimessage = onMIDIMessage; }); }
+      access.onstatechange = hook; hook();
+    }).catch(function(){});
+  }
+  function onMIDIMessage(e){
+    var d = e.data;
+    if(!d || d.length<3 || (d[0]&0xF0)!==0x90 || d[2]===0) return;
+    handlePlayedNote(midiToName(d[1]), true); // MIDI octave is reliable
+  }
+
+  /* ---------- navigation ---------- */
+  document.querySelectorAll('.mode-card').forEach(function(card){
+    card.addEventListener('click', function(){ startRound(card.dataset.mode); });
+  });
+  $('btn-home').addEventListener('click', function(){
+    clearTimeout(S.advanceTimer); cancelAnimationFrame(S.raf); S.awaiting=false;
+    stopMic(true); // release the microphone when leaving the game
+    document.body.classList.remove('letters-mode');
+    showScreen('home');
+  });
+  $('btn-again').addEventListener('click', function(){ startRound(S.mode); });
+  $('btn-back').addEventListener('click', function(){ showScreen('home'); });
+
+})();
+</script>
