@@ -601,6 +601,8 @@
   function playNote(midi, vel, dur){
     vel = vel==null?1:vel; dur = dur||1.6;
     var ac = audio(), t = ac.currentTime, f = freq(midi);
+    // let the mic ignore the app's own playback (it must never answer itself)
+    S.appSoundUntil = Math.max(S.appSoundUntil||0, performance.now() + Math.min(dur,0.9)*1000);
     var flt = ac.createBiquadFilter();
     flt.type='lowpass'; flt.frequency.value = Math.min(f*6, 7500); flt.Q.value=.4;
     flt.connect(master);
@@ -1135,9 +1137,12 @@
         mic.stream = stream;
         var ac = audio();
         var src = ac.createMediaStreamSource(stream);
+        // software gain stage: iPad Safari ignores the autoGainControl constraint,
+        // so quiet mics get normalized by our own adaptive boost in loopMic
+        mic.gain = ac.createGain(); mic.gain.gain.value = 1;
         mic.analyser = ac.createAnalyser();
         mic.analyser.fftSize = 4096; // larger window = solid low-note detection
-        src.connect(mic.analyser);
+        src.connect(mic.gain); mic.gain.connect(mic.analyser);
         mic.buf = new Float32Array(mic.analyser.fftSize);
         ac.resume(); // iPadOS: activating the mic can interrupt (suspend) the context
         setMicStatus(true,'Listening&hellip;');
@@ -1210,16 +1215,33 @@
           ? 'No sound is reaching this microphone — play louder, move closer, or pick a different mic below.'
           : 'Play single notes — each one should appear below as you play.';
       }
+      // ignore the app's own playback (sparkles, note replays) — the boosted
+      // mic must never answer a question with the app's own sound
+      if(performance.now() < (S.appSoundUntil||0)){
+        mic.hist.length = 0; mic.sounding = false;
+        return;
+      }
       // adaptive noise floor: fans, hum and AGC hiss are steady — a piano note
       // must clearly rise above whatever this room constantly produces
       if(mic.floor===undefined) mic.floor = lvl;
       mic.floor = (lvl < mic.floor) ? lvl : Math.min(mic.floor*1.01 + 0.00005, 0.05);
       var now = performance.now();
-      if(lvl < Math.max(0.006, mic.floor*3)){
+      if(lvl < Math.max(0.003, mic.floor*3)){
         mic.silFrames++;
         if(mic.silFrames>=4){ mic.sounding=false; mic.hist.length=0; }
         if(mcOpen && mic.silFrames>25) $('mc-note').innerHTML='&ndash;';
         return;
+      }
+      // software auto-gain (only while real sound is present): iPad Safari
+      // ignores autoGainControl, leaving the mic faint — boost peaks toward
+      // a healthy level, up to 60x
+      if(mic.gain){
+        mic.peakEnv = Math.max(lvl, (mic.peakEnv||0)*0.995);
+        if(mic.peakEnv > 0.0015){
+          var g = mic.gain.gain.value;
+          var goal = Math.min(60, Math.max(1, g*0.28/mic.peakEnv));
+          mic.gain.gain.value = g + (goal-g)*(goal<g ? 0.3 : 0.05);
+        }
       }
       var f = detectPitch(mic.buf, AC.sampleRate);
       if(f<0){
@@ -1334,7 +1356,7 @@
     var SIZE = buf.length, rms=0, i, j;
     for(i=0;i<SIZE;i++) rms += buf[i]*buf[i];
     rms = Math.sqrt(rms/SIZE);
-    if(rms < 0.005) return -1;
+    if(rms < 0.003) return -1;
     var thres=0.2, r1=0, r2=SIZE-1;
     for(i=0;i<SIZE/2;i++) if(Math.abs(buf[i])<thres){ r1=i; break; }
     for(i=1;i<SIZE/2;i++) if(Math.abs(buf[SIZE-i])<thres){ r2=SIZE-i; break; }
