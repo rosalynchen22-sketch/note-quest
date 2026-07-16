@@ -111,6 +111,7 @@
   .mode-card.tint-g{background:linear-gradient(160deg,#FFFBF0 55%, rgba(217,164,65,.20));}
   .mode-card.tint-l{background:linear-gradient(160deg,#FFFBF0 55%, rgba(232,96,76,.16));}
   .mode-card.tint-f{background:linear-gradient(160deg,#FFFBF0 55%, rgba(154,107,181,.16));}
+  .mode-card.tint-a{background:linear-gradient(160deg,#FFFBF0 55%, rgba(216,84,127,.16));}
 
   @keyframes pop-in{from{opacity:0; transform:translateY(18px) scale(.97);} to{opacity:1; transform:none;}}
 
@@ -255,6 +256,7 @@
   .wkey.flash-good{background:linear-gradient(#BDEBDD 82%, #8ED8C3) !important;}
   .wkey.flash-bad{background:linear-gradient(#F6C4BB 82%, #EFA396) !important;}
   .bkey.flash-bad{background:linear-gradient(#8a4438,#5f2c23) !important;}
+  .bkey.flash-good{background:linear-gradient(#2F7D6C,#1a4a3f) !important; box-shadow:0 0 8px rgba(47,164,142,.8);}
   .middle-c-dot{
     position:absolute; bottom:30px; left:50%; transform:translateX(-50%);
     width:9px; height:9px; border-radius:50%; background:var(--gold); opacity:.85; pointer-events:none;
@@ -380,6 +382,11 @@
         <h3>Ledger Lines</h3>
         <p>Above, below &amp; beyond. For note-reading ninjas.</p>
       </button>
+      <button class="mode-card tint-a" data-mode="accs">
+        <span class="icon">&#9839;&#9837;</span>
+        <h3>Sharps &amp; Flats</h3>
+        <p>Black-key notes with &#9839; and &#9837; &mdash; answer on the piano keys.</p>
+      </button>
       <button class="mode-card tint-f" data-mode="free">
         <span class="icon">&#127929;</span>
         <h3>Free Play</h3>
@@ -484,12 +491,21 @@
     parseNote('C4','t'), parseNote('A5','t'), parseNote('B5','t'), parseNote('C6','t'),
     parseNote('C4','b'), parseNote('E2','b'), parseNote('D2','b'), parseNote('C2','b')
   ];
+  function accNote(letter, octave, acc, clef){ return {letter:letter, octave:octave, acc:acc, clef:clef}; }
+  POOLS.accs = [
+    accNote('F',4,'sharp','t'), accNote('C',5,'sharp','t'), accNote('G',4,'sharp','t'),
+    accNote('D',5,'sharp','t'), accNote('B',4,'flat','t'), accNote('E',5,'flat','t'),
+    accNote('A',4,'flat','t'),
+    accNote('F',3,'sharp','b'), accNote('C',3,'sharp','b'), accNote('B',2,'flat','b'),
+    accNote('E',3,'flat','b'), accNote('A',2,'flat','b'), accNote('G',3,'flat','b')
+  ];
 
   var MODE_INFO = {
     treble:{name:'Treble Clef', staff:'treble', range:[3,6]},
     bass:  {name:'Bass Clef',   staff:'bass',   range:[2,5]},
     grand: {name:'Grand Staff', staff:'grand',  range:[2,6]},
     ledger:{name:'Ledger Lines',staff:'grand',  range:[2,6]},
+    accs:  {name:'Sharps & Flats', staff:'grand', range:[2,6]},
     free:  {name:'Free Play',   staff:'free',   range:[2,6]}
   };
 
@@ -531,7 +547,8 @@
   wireSeg('seg-labels', function(v){ S.labels = (v==='on'); applyLabels(); });
 
   function applyAnswerMode(){
-    document.body.classList.toggle('letters-mode', S.answerMode==='letters' && S.mode!=='free');
+    document.body.classList.toggle('letters-mode',
+      S.answerMode==='letters' && S.mode!=='free' && S.mode!=='accs'); // letters can't spell sharps
   }
   function applyLabels(){
     document.body.classList.toggle('show-labels', S.labels || S.mode==='free');
@@ -571,6 +588,15 @@
     if(AC.state==='suspended') AC.resume();
     return AC;
   }
+  // iPadOS pauses the AudioContext on interruptions (mic start, app switch),
+  // which silences both playback and the pitch detector; resume on any tap
+  // and whenever the app becomes visible again
+  document.addEventListener('pointerdown', function(){
+    if(AC && AC.state!=='running') AC.resume();
+  }, true);
+  document.addEventListener('visibilitychange', function(){
+    if(!document.hidden && AC && AC.state!=='running') AC.resume();
+  });
   function freq(m){ return 440*Math.pow(2,(m-69)/12); }
   function playNote(midi, vel, dur){
     vel = vel==null?1:vel; dur = dur||1.6;
@@ -702,8 +728,9 @@
         parts.push('<line class="staff-line" x1="'+(x-20)+'" x2="'+(x+20)+'" y1="'+ly+'" y2="'+ly+'"/>');
       for(ly = top+80; ly <= y+4; ly += 16)
         parts.push('<line class="staff-line" x1="'+(x-20)+'" x2="'+(x+20)+'" y1="'+ly+'" y2="'+ly+'"/>');
-      if(n.sharp)
-        parts.push('<text class="acc" x="'+(x-34)+'" y="'+(y+9)+'" font-size="30">&#9839;</text>');
+      var accCh = (n.sharp || n.acc==='sharp') ? '&#9839;' : (n.acc==='flat' ? '&#9837;' : null);
+      if(accCh)
+        parts.push('<text class="acc" x="'+(x-34)+'" y="'+(y+9)+'" font-size="30">'+accCh+'</text>');
       parts.push('<g transform="translate('+x+','+y+') rotate(-18)">'+
         '<ellipse class="notehead" rx="11" ry="7.6"/>'+
         '<ellipse class="notehole" rx="5.6" ry="3.6" transform="rotate(-42)"/></g>');
@@ -797,8 +824,8 @@
     k.classList.add('down'); setTimeout(function(){k.classList.remove('down');},150);
     if(S.mode==='free'){
       showFreeNote(k.dataset.letter, +k.dataset.octave, black);
-    } else if(S.awaiting && S.answerMode!=='letters'){
-      answer({letter:k.dataset.letter, octave:+k.dataset.octave, black:black,
+    } else if(S.awaiting && (S.answerMode!=='letters' || S.mode==='accs')){
+      answer({midi:midi, letter:k.dataset.letter, octave:+k.dataset.octave, black:black,
               name:k.dataset.letter+(black?'♯':''), exact:true, el:k});
     }
   });
@@ -826,7 +853,7 @@
     if($('student-name')===document.activeElement) return;
     if(S.mode==='free' && $('game').classList.contains('active')){
       playNote(midiOf(L,4,false)); showFreeNote(L,4,false);
-    } else if(S.awaiting && !S.strict){
+    } else if(S.awaiting && !S.strict && S.mode!=='accs'){
       playNote(midiOf(L, S.mode==='bass'?3:4, false));
       answer({letter:L, octave:null, black:false, el:null});
     }
@@ -845,7 +872,8 @@
     for(var i=0;i<ROUND_LEN;i++){
       var n;
       do{ n = pool[Math.floor(Math.random()*pool.length)];
-      }while(pool.length>1 && last && n.letter===last.letter); // repeat letters confuse mic ring-over too
+      }while(pool.length>1 && last && (n.letter===last.letter ||
+        ((correctMidi(n)%12)+12)%12 === ((correctMidi(last)%12)+12)%12)); // no repeat letters or repeat keys (mic ring-over)
       out.push(n); last=n;
     }
     return out;
@@ -865,6 +893,8 @@
     initMIDI();
     $('btn-tune').style.display = (S.answerMode==='mic') ? '' : 'none';
     mic.calibrating = false;
+    if(mode==='accs' && S.answerMode==='letters')
+      S.stickyMsg = 'Sharps & flats are answered on the piano keys.';
 
     if(mode==='free'){
       elTimerBox.style.display='none'; elDots.innerHTML='';
@@ -947,16 +977,20 @@
   }
 
   /* ---------- answering ---------- */
-  function correctMidi(n){ return midiOf(n.letter, n.octave, false); }
+  function accSemi(n){ return n.acc==='sharp' ? 1 : n.acc==='flat' ? -1 : 0; }
+  function correctMidi(n){ return midiOf(n.letter, n.octave, false) + accSemi(n); }
+  function noteName(n){ return n.letter + (n.acc==='sharp' ? '♯' : n.acc==='flat' ? '♭' : ''); }
 
   function answer(a){
     if(!S.awaiting) return;
     var n = S.notes[S.idx];
-    var ok;
-    if(a.black) ok = false;
-    else if(S.strict && a.exact && a.octave!=null)
-      ok = (a.letter===n.letter && a.octave===n.octave);
-    else ok = (a.letter===n.letter);
+    var targetM = correctMidi(n), ok;
+    if(a.midi!=null){ // a real key (on-screen, MIDI, or mic) — compare pitches
+      ok = (S.strict && a.exact) ? (a.midi===targetM)
+                                 : ((((a.midi-targetM)%12)+12)%12===0);
+    } else { // letter buttons name naturals only
+      ok = (!n.acc && a.letter===n.letter);
+    }
 
     S.awaiting=false; cancelAnimationFrame(S.raf);
     var elapsed = (performance.now()-S.noteStart)/1000;
@@ -968,7 +1002,7 @@
       S.score += 100 + Math.max(0, Math.round(50*(1 - elapsed/base)));
       markDot(S.idx,'yes');
       elFeedback.className='feedback good';
-      elFeedback.textContent = praise() + '  That’s ' + n.letter + '!';
+      elFeedback.textContent = praise() + '  That’s ' + noteName(n) + '!';
       if(a.el) flashKey(a.el,'flash-good');
       playSparkle();
       if(S.streak>0 && S.streak%5===0){ playCombo(); confetti(30); }
@@ -979,8 +1013,8 @@
       markDot(S.idx,'no');
       elFeedback.className='feedback bad';
       elFeedback.textContent = a.black
-        ? 'That was ' + (a.name||'a black key') + ' — the answer is ' + n.letter + '.'
-        : 'Almost! That was ' + n.letter + '.';
+        ? 'That was ' + (a.name||'a black key') + ' — the answer is ' + noteName(n) + '.'
+        : 'Almost! That was ' + noteName(n) + '.';
       if(a.el) flashKey(a.el,'flash-bad');
       revealCorrect(n);
       $('staff-card').classList.add('shake');
@@ -998,7 +1032,7 @@
     var n = S.notes[S.idx];
     markDot(S.idx,'no');
     elFeedback.className='feedback bad';
-    elFeedback.textContent = 'Time’s up — that was ' + n.letter + '.';
+    elFeedback.textContent = 'Time’s up — that was ' + noteName(n) + '.';
     revealCorrect(n);
     playThud();
     setTimeout(function(){ playNote(correctMidi(n), .9); }, 380);
@@ -1007,10 +1041,10 @@
   }
 
   function revealCorrect(n){
-    var m = correctMidi(n);
-    var sel = S.strict ? '[data-midi="'+m+'"]' : '.wkey[data-letter="'+n.letter+'"]';
-    elPiano.querySelectorAll(sel).forEach(function(k){
-      if(!k.dataset.black) k.classList.add('flash-good');
+    var m = correctMidi(n), pc = ((m%12)+12)%12;
+    elPiano.querySelectorAll('.wkey,.bkey').forEach(function(k){
+      var km = +k.dataset.midi;
+      if(S.strict ? km===m : (km%12)===pc) k.classList.add('flash-good');
     });
   }
   function flashKey(el, cls){ el.classList.add(cls); }
@@ -1067,14 +1101,14 @@
   var NATURAL = {0:'C',2:'D',4:'E',5:'F',7:'G',9:'A',11:'B'};
   function midiToName(m){
     var semi = ((m%12)+12)%12, oct = Math.floor(m/12)-1;
-    if(NATURAL[semi]!=null) return {letter:NATURAL[semi], octave:oct, sharp:false, display:NATURAL[semi]+oct};
-    return {letter:NATURAL[semi-1], octave:oct, sharp:true, display:NATURAL[semi-1]+'♯'+oct};
+    if(NATURAL[semi]!=null) return {m:m, letter:NATURAL[semi], octave:oct, sharp:false, display:NATURAL[semi]+oct};
+    return {m:m, letter:NATURAL[semi-1], octave:oct, sharp:true, display:NATURAL[semi-1]+'♯'+oct};
   }
   function handlePlayedNote(n, exact){
     if(S.mode==='free' && $('game').classList.contains('active')){
       showFreeNote(n.letter, n.octave, n.sharp);
     } else if(S.awaiting){
-      answer({letter:n.letter, octave:n.octave, black:n.sharp, name:n.display, exact:exact, el:null});
+      answer({midi:n.m, letter:n.letter, octave:n.octave, black:n.sharp, name:n.display, exact:exact, el:null});
     }
   }
 
@@ -1105,6 +1139,7 @@
         mic.analyser.fftSize = 4096; // larger window = solid low-note detection
         src.connect(mic.analyser);
         mic.buf = new Float32Array(mic.analyser.fftSize);
+        ac.resume(); // iPadOS: activating the mic can interrupt (suspend) the context
         setMicStatus(true,'Listening&hellip;');
         loopMic();
         if(onReady) onReady();
@@ -1159,6 +1194,8 @@
       mic.raf = requestAnimationFrame(frame);
       mic.frame++; if(mic.frame%2) return; // ~30fps is plenty
       if(!mic.analyser) return;
+      // a suspended context (iPadOS interruption) feeds the analyser silence
+      if(AC && AC.state!=='running'){ AC.resume(); return; }
       mic.analyser.getFloatTimeDomainData(mic.buf);
       // live level meter (sampled)
       var lvl=0, li;
