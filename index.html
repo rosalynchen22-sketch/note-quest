@@ -903,6 +903,7 @@
       $('hud-streak').style.display='none'; $('hud-score').style.display='none';
       staffSVG(null);
       if(S.answerMode==='mic'){
+        stopMic(true); // fresh stream restores iPadOS-reduced mic gain
         startMic();
         elFeedback.textContent='Play any note — on screen or on your piano!';
       } else {
@@ -916,7 +917,10 @@
     updateHUD();
     buildDots();
     if(S.answerMode==='mic'){
-      // don't deal the first note (or start its timer) until the mic is live
+      // fresh mic stream every round: once iPadOS has reduced the mic's gain
+      // (after any app playback), only reacquiring the stream restores it —
+      // and don't deal the first note (or start its timer) until the mic is live
+      stopMic(true);
       startMic(function(){
         if($('game').classList.contains('active') && S.mode===mode) nextNote();
       });
@@ -997,6 +1001,11 @@
     S.awaiting=false; cancelAnimationFrame(S.raf);
     var elapsed = (performance.now()-S.noteStart)/1000;
 
+    // In listening mode the app stays silent: iPadOS cuts the mic's gain as
+    // soon as the page plays audio over an open microphone (echo suppression)
+    // and never restores it. The student's own piano is the soundtrack.
+    var quiet = (S.answerMode==='mic');
+
     if(ok){
       S.times.push(elapsed);
       S.correct++; S.streak++; S.bestStreak=Math.max(S.bestStreak,S.streak);
@@ -1006,8 +1015,8 @@
       elFeedback.className='feedback good';
       elFeedback.textContent = praise() + '  That’s ' + noteName(n) + '!';
       if(a.el) flashKey(a.el,'flash-good');
-      playSparkle();
-      if(S.streak>0 && S.streak%5===0){ playCombo(); confetti(30); }
+      if(!quiet) playSparkle();
+      if(S.streak>0 && S.streak%5===0){ if(!quiet) playCombo(); confetti(30); }
       updateHUD();
       S.advanceTimer = setTimeout(function(){ S.idx++; nextNote(); }, 950);
     } else {
@@ -1021,8 +1030,10 @@
       revealCorrect(n);
       $('staff-card').classList.add('shake');
       setTimeout(function(){$('staff-card').classList.remove('shake');},450);
-      playThud();
-      setTimeout(function(){ playNote(correctMidi(n), .9); }, 420);
+      if(!quiet){
+        playThud();
+        setTimeout(function(){ playNote(correctMidi(n), .9); }, 420);
+      }
       updateHUD();
       S.advanceTimer = setTimeout(function(){ S.idx++; nextNote(); }, 1800);
     }
@@ -1036,8 +1047,10 @@
     elFeedback.className='feedback bad';
     elFeedback.textContent = 'Time’s up — that was ' + noteName(n) + '.';
     revealCorrect(n);
-    playThud();
-    setTimeout(function(){ playNote(correctMidi(n), .9); }, 380);
+    if(S.answerMode!=='mic'){ // stay silent in listening mode (iPadOS mic ducking)
+      playThud();
+      setTimeout(function(){ playNote(correctMidi(n), .9); }, 380);
+    }
     updateHUD();
     S.advanceTimer = setTimeout(function(){ S.idx++; nextNote(); }, 1800);
   }
@@ -1140,6 +1153,7 @@
         // software gain stage: iPad Safari ignores the autoGainControl constraint,
         // so quiet mics get normalized by our own adaptive boost in loopMic
         mic.gain = ac.createGain(); mic.gain.gain.value = 1;
+        mic.peakEnv = 0; mic.floor = undefined; mic.hist.length = 0; // fresh stream, fresh calibration
         mic.analyser = ac.createAnalyser();
         mic.analyser.fftSize = 4096; // larger window = solid low-note detection
         src.connect(mic.gain); mic.gain.connect(mic.analyser);
@@ -1226,7 +1240,7 @@
       if(mic.floor===undefined) mic.floor = lvl;
       mic.floor = (lvl < mic.floor) ? lvl : Math.min(mic.floor*1.01 + 0.00005, 0.05);
       var now = performance.now();
-      if(lvl < Math.max(0.003, mic.floor*3)){
+      if(lvl < Math.max(0.0015, mic.floor*3)){
         mic.silFrames++;
         if(mic.silFrames>=4){ mic.sounding=false; mic.hist.length=0; }
         if(mcOpen && mic.silFrames>25) $('mc-note').innerHTML='&ndash;';
@@ -1356,7 +1370,7 @@
     var SIZE = buf.length, rms=0, i, j;
     for(i=0;i<SIZE;i++) rms += buf[i]*buf[i];
     rms = Math.sqrt(rms/SIZE);
-    if(rms < 0.003) return -1;
+    if(rms < 0.0015) return -1;
     var thres=0.2, r1=0, r2=SIZE-1;
     for(i=0;i<SIZE/2;i++) if(Math.abs(buf[i])<thres){ r1=i; break; }
     for(i=1;i<SIZE/2;i++) if(Math.abs(buf[SIZE-i])<thres){ r2=SIZE-i; break; }
